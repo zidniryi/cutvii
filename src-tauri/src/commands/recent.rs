@@ -5,8 +5,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+#[cfg(desktop)]
+use tauri::Wry;
+#[cfg(desktop)]
 use tauri::menu::{MenuItemBuilder, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{AppHandle, Manager};
 
 pub const MAX_RECENT: usize = 10;
 /// Menu ids are `recent-0`, `recent-1`, … in menu order.
@@ -19,6 +22,7 @@ const MAX_STORE_BYTES: u64 = 64 * 1024;
 pub struct RecentProjects {
     pub paths: Mutex<Vec<PathBuf>>,
     /// The Open Recent submenu, once the menu bar is built.
+    #[cfg(desktop)]
     pub menu: Mutex<Option<Submenu<Wry>>>,
 }
 
@@ -135,7 +139,12 @@ pub fn path_at(app: &AppHandle, index: usize) -> Option<PathBuf> {
     paths.get(index).cloned()
 }
 
+/// Android has no menu bar.
+#[cfg(mobile)]
+pub fn refresh_menu(_app: &AppHandle) {}
+
 /// Fill the Open Recent submenu from the list.
+#[cfg(desktop)]
 pub fn refresh_menu(app: &AppHandle) {
     let Some(state) = app.try_state::<RecentProjects>() else {
         return;

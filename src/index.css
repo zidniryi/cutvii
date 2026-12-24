@@ -97,6 +97,10 @@
   #root {
     @apply h-full;
   }
+  /* one row too wide on a phone must be clipped, not widen the page (dialogs centre on the page) */
+  #root {
+    overflow: hidden;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow: hidden;

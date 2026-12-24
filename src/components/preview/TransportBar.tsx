@@ -216,6 +216,8 @@ export function TransportBar() {
       <div className="flex h-11 items-center gap-1 pb-1">
         <IconButton
           label="Go to start"
+          // no room on a phone; the seek bar reaches both ends
+          className="max-sm:hidden"
           shortcut="Home"
           icon={<SkipBack />}
           disabled={!hasContent}
@@ -243,6 +245,8 @@ export function TransportBar() {
         />
         <IconButton
           label="Go to end"
+          // no room on a phone; the seek bar reaches both ends
+          className="max-sm:hidden"
           shortcut="End"
           icon={<SkipForward />}
           disabled={!hasContent}

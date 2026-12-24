@@ -57,7 +57,12 @@ pub fn build_args(plan: &ExportPlan, encoder: Option<Encoder>, tmp: &Path) -> Ve
                 ]
                 .map(String::from),
             );
-            a.extend(["-movflags", "+faststart", "-f", "mp4"].map(String::from));
+            if encoder == Encoder::MediaCodec {
+                // remuxed to MP4 afterwards (see `run`)
+                a.extend(["-f", "mpegts"].map(String::from));
+            } else {
+                a.extend(["-movflags", "+faststart", "-f", "mp4"].map(String::from));
+            }
         }
         (ExportFormat::Wav, ..) => {
             a.extend(
@@ -179,8 +184,20 @@ pub fn run(
         }
     };
 
+    // Android's encoder produces no video when FFmpeg asks it for an MP4 header up front. It renders to
+    // MPEG-TS instead, which is then copied into the MP4 without encoding again.
+    let stream = (plan.format == ExportFormat::Mp4 && job.encoder == Some(Encoder::MediaCodec))
+        .then(|| tmp.with_extension("ts"));
+    let rendered = stream.as_deref().unwrap_or(&tmp);
+    let cleanup = || {
+        if let Some(stream) = &stream {
+            fs::remove_file(stream).ok();
+        }
+        cleanup();
+    };
+
     let mut child = command(job.ffmpeg)
-        .args(build_args(plan, job.encoder, &tmp))
+        .args(build_args(plan, job.encoder, rendered))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
@@ -260,6 +277,23 @@ pub fn run(
                 msg
             }
         )));
+    }
+
+    if let Some(stream) = &stream {
+        let remux = command(job.ffmpeg)
+            .args(["-hide_banner", "-nostdin", "-v", "error", "-y", "-i"])
+            .arg(stream)
+            .args(["-c", "copy", "-movflags", "+faststart", "-f", "mp4"])
+            .arg(&tmp)
+            .output()?;
+        fs::remove_file(stream).ok();
+        if !remux.status.success() {
+            cleanup();
+            return Err(AppError::InvalidInput(format!(
+                "FFmpeg could not finish the MP4: {}",
+                String::from_utf8_lossy(&remux.stderr).trim()
+            )));
+        }
     }
 
     let report = match verify(job, &tmp) {

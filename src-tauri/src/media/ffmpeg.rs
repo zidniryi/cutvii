@@ -14,7 +14,7 @@ use super::{MediaBackend, MediaInfo, RenderRequest};
 use crate::errors::{AppError, AppResult};
 use crate::export::ExportFormat;
 use crate::export::ExportReport;
-use crate::export::encoder::{MP3_ENCODER, choose_encoder, has_encoder};
+use crate::export::encoder::{Encoder, MP3_ENCODER, choose_encoder, has_encoder};
 use crate::export::plan::ExportPlan;
 use crate::export::render::{self, RenderJob};
 use std::sync::atomic::AtomicBool;
@@ -135,6 +135,11 @@ impl FfmpegBackend {
                     "this FFmpeg has no H.264 encoder for the reverse preview".into(),
                 )
             })?;
+        if encoder == Encoder::MediaCodec {
+            return Err(AppError::InvalidInput(
+                "reverse is not available on Android yet".into(),
+            ));
+        }
         reverse_range(
             &self.ffmpeg,
             src,
