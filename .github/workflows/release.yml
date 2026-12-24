@@ -104,7 +104,7 @@ jobs:
       - name: Check whisper.cpp for AVX-512 instructions (Linux)
         if: runner.os == 'Linux'
         run: |
-          libs=$(find src-tauri/target/release/build -path '*whisper-rs-sys-*' -name 'lib*.a')
+          libs=$(find src-tauri/target/release/build -path '*whisper-rs-sys*' -name 'lib*.a')
           test -n "$libs"
           echo "$libs"
           n=$(objdump -d --no-show-raw-insn $libs | grep -c zmm || true)
