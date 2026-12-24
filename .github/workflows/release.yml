@@ -56,6 +56,13 @@ jobs:
           # new key: drop caches whose whisper.cpp was compiled with GGML_NATIVE=ON
           key: ggml-portable-cpu
 
+      # ort-sys copies DirectML.dll into target/<profile>/examples and panics on a clean build where that folder
+      # does not exist yet (ort-sys 2.0.0-rc.13, build/dynamic_link.rs).
+      - name: Create the folders ONNX Runtime copies into (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: mkdir -p src-tauri/target/release/examples src-tauri/target/release/deps
+
       - name: Install system packages (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -90,11 +97,16 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 
-      # Guard for the GGML_NATIVE fix above: an x86-64 build must not contain AVX-512 (zmm) instructions,
-      # or it crashes at launch on CPUs without AVX-512 (e.g. Ryzen 5000). Fails the job; do not publish the draft then.
-      - name: Check for AVX-512 instructions (Linux)
+      # Guard for the GGML_NATIVE fix above: whisper.cpp must not contain AVX-512 (zmm) instructions, or the app
+      # crashes on CPUs without AVX-512 (e.g. Ryzen 5000). Only its own libraries are checked: ONNX Runtime, also
+      # linked into the app, ships AVX-512 code that it picks at run time only on CPUs that have it.
+      # Fails the job; do not publish the draft then.
+      - name: Check whisper.cpp for AVX-512 instructions (Linux)
         if: runner.os == 'Linux'
         run: |
-          n=$(objdump -d --no-show-raw-insn src-tauri/target/release/cutvii | grep -c zmm || true)
+          libs=$(find src-tauri/target/release/build -path '*whisper-rs-sys-*' -name 'lib*.a')
+          test -n "$libs"
+          echo "$libs"
+          n=$(objdump -d --no-show-raw-insn $libs | grep -c zmm || true)
           echo "zmm instructions: $n"
           test "$n" -eq 0

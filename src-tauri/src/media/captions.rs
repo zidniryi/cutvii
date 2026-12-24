@@ -257,8 +257,8 @@ impl Words<'_> {
         // fewest lines, filling greedily
         let mut needed = 1;
         let mut len = 0;
-        for i in from..to {
-            let w = chars(self.list[i]);
+        for &word in &self.list[from..to] {
+            let w = chars(word);
             if len > 0 && len + 1 + w > max {
                 needed += 1;
                 len = w;

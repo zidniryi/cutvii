@@ -47,6 +47,13 @@ jobs:
           # new key: drop caches whose whisper.cpp was compiled with GGML_NATIVE=ON
           key: ggml-portable-cpu
 
+      # ort-sys copies DirectML.dll into target/<profile>/examples and panics on a clean build where that folder
+      # does not exist yet (ort-sys 2.0.0-rc.13, build/dynamic_link.rs).
+      - name: Create the folders ONNX Runtime copies into (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: mkdir -p src-tauri/target/debug/examples src-tauri/target/debug/deps src-tauri/target/release/examples src-tauri/target/release/deps
+
       # Tauri's Linux system dependencies
       - name: Install system packages (Linux)
         if: runner.os == 'Linux'
