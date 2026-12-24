@@ -20,15 +20,15 @@ use tauri::{AppHandle, Manager};
 /// `http://127.0.0.1:<port>/<token>`, set once the server runs.
 static BASE: OnceLock<String> = OnceLock::new();
 
-/// The base URL media paths go under, or nothing when the server is not used (every system but Linux).
+/// The base URL media paths go under, or nothing when the server is not used (every system but Linux and Android).
 #[tauri::command]
 pub fn media_server_url() -> Option<String> {
     BASE.get().cloned()
 }
 
-/// Starts the server on Linux; elsewhere the webview plays `asset:` URLs itself.
+/// Starts the server on Linux and Android; elsewhere the webview plays `asset:` URLs itself.
 pub fn start(app: &AppHandle) {
-    if !cfg!(target_os = "linux") {
+    if !cfg!(any(target_os = "linux", target_os = "android")) {
         return;
     }
     let app = app.clone();

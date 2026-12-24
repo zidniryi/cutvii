@@ -1,4 +1,4 @@
-import { Gift, Redo2, Undo2, Upload } from "lucide-react";
+import { Gift, Ratio, Redo2, Undo2, Upload } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { AiMenu } from "@/components/autoclips/AiMenu";
 import { FileMenu } from "@/components/FileMenu";
@@ -72,12 +72,14 @@ export function TopBar() {
       <Button
         variant="ghost"
         size="sm"
-        className="max-w-[16rem] truncate pointer-coarse:h-11"
+        className="max-w-[16rem] truncate pointer-coarse:h-11 max-sm:min-w-11"
         aria-label={`Canvas: ${canvasPending ? "Original, set by the first video" : canvasLabel(canvas)}`}
         title="Change canvas"
         onClick={() => openCanvas(true)}
       >
-        {canvasPending ? "Canvas: Original" : canvasLabel(canvas)}
+        {/* a phone has no room for the size: the icon keeps Export on screen */}
+        <Ratio className="sm:hidden" />
+        <span className="max-sm:hidden">{canvasPending ? "Canvas: Original" : canvasLabel(canvas)}</span>
       </Button>
       <div className="ml-auto flex items-center gap-3">
         <span className="hidden text-xs text-text-muted sm:inline" title={filePath ?? undefined}>

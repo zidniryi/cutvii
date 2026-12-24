@@ -4,6 +4,8 @@
 
 use tauri::Manager;
 
+#[cfg(target_os = "android")]
+mod android;
 mod commands;
 mod errors;
 mod export;
@@ -26,8 +28,23 @@ pub fn run() {
         }
         previous(info);
     }));
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    #[cfg(mobile)]
+    let builder = builder
+        .plugin(tauri_plugin_fs::init())
+        .manage(commands::project::CurrentDocument::default());
+    #[cfg(desktop)]
+    let builder = builder
+        .menu(commands::menu::build)
+        .on_menu_event(|app, event| commands::menu::handle(app, event.id().as_ref()))
+        // OS file drags arrive as *window* events (the webview-event hook never sees them).
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(drag) = event {
+                let scale = window.scale_factor().unwrap_or(1.0);
+                commands::drop::handle_drag_drop(window.app_handle(), drag, scale);
+            }
+        });
+    builder
         .manage(commands::project::CurrentProjectPath::default())
         .manage(commands::export::ExportJob::default())
         .manage(commands::export::LastExport::default())
@@ -38,21 +55,14 @@ pub fn run() {
         .manage(commands::transcript::TranscriptGrants::default())
         .manage(commands::recent::RecentProjects::default())
         .setup(|app| {
+            #[cfg(target_os = "android")]
+            android::prepare(app.handle())?;
             commands::clip_tools::load_fonts(app.handle());
             commands::media_server::start(app.handle());
             if let Ok(dir) = app.path().resource_dir() {
                 media::tools::set_bundled_dir(dir.join("binaries"));
             }
             Ok(())
-        })
-        .menu(commands::menu::build)
-        .on_menu_event(|app, event| commands::menu::handle(app, event.id().as_ref()))
-        // OS file drags arrive as *window* events (the webview-event hook never sees them).
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::DragDrop(drag) = event {
-                let scale = window.scale_factor().unwrap_or(1.0);
-                commands::drop::handle_drag_drop(window.app_handle(), drag, scale);
-            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::export::export_project,

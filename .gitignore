@@ -33,3 +33,6 @@ src-tauri/binaries/ffmpeg.exe
 src-tauri/binaries/ffprobe
 src-tauri/binaries/ffprobe.exe
 src-tauri/binaries/.ffmpeg-pinned
+
+# Android build output
+/release-apk/

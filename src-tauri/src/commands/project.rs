@@ -5,10 +5,18 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use super::files::{DesktopFilter, local_file};
+#[cfg(mobile)]
+use super::files::{SaveTarget, save_target};
 use super::recent;
 use crate::errors::{AppError, AppResult};
 use crate::project::Project;
 use crate::project::persistence::{self, FILE_EXTENSION};
+
+/// Android: the chosen document the open project was last saved to, so that Save can write to it again.
+#[cfg(mobile)]
+#[derive(Default)]
+pub struct CurrentDocument(pub Mutex<Option<std::sync::Arc<SaveTarget>>>);
 
 /// The file the current project lives in. Set only by the native dialogs below, so the webview can
 /// never ask us to write to an arbitrary path.
@@ -39,15 +47,19 @@ pub async fn open_project(
         tauri::async_runtime::spawn_blocking(move || {
             app.dialog()
                 .file()
-                .add_filter("CutVii project", &[FILE_EXTENSION])
+                .desktop_filter("CutVii project", &[FILE_EXTENSION])
                 .blocking_pick_file()
         })
         .await
         .map_err(|e| AppError::InvalidInput(format!("file picker failed: {e}")))?
     };
-    let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
+    let Some(path) = picked.and_then(|p| local_file(&app, p)) else {
         return Ok(None);
     };
+    #[cfg(mobile)]
+    {
+        *app.state::<CurrentDocument>().0.lock().unwrap() = None;
+    }
     open_at(&app, &state, path).await.map(Some)
 }
 
@@ -113,8 +125,49 @@ async fn open_at(
     })
 }
 
+/// Android: write to the document saved before, or ask for one. Opening a file only gives read access, so
+/// the first save after opening asks again.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn save_project(
+    app: AppHandle,
+    project: Project,
+    save_as: bool,
+) -> AppResult<Option<String>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<CurrentDocument>();
+        let known = state.0.lock().unwrap().clone().filter(|_| !save_as);
+        let target = match known {
+            Some(target) => target,
+            None => {
+                let name = format!(
+                    "{}.{FILE_EXTENSION}",
+                    crate::commands::export::safe_file_stem(&project.name)
+                );
+                let Some(target) = app
+                    .dialog()
+                    .file()
+                    .set_file_name(name.clone())
+                    .blocking_save_file()
+                    .and_then(|p| save_target(&app, p, &name))
+                else {
+                    return Ok(None);
+                };
+                std::sync::Arc::new(target)
+            }
+        };
+        persistence::write_project_atomic(&target.path, &project)?;
+        let shown = target.commit(&app)?;
+        *state.0.lock().unwrap() = Some(target);
+        Ok(Some(shown))
+    })
+    .await
+    .map_err(|e| AppError::InvalidInput(format!("save failed: {e}")))?
+}
+
 /// Save to the current file, or ask for one (`save_as`, or no file yet). Returns the saved path,
 /// or `None` when the user cancels the dialog.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn save_project(
     app: AppHandle,
@@ -161,6 +214,11 @@ pub async fn save_project(
 
 /// A new, unsaved project has no file yet.
 #[tauri::command]
-pub fn forget_project_path(state: State<'_, CurrentProjectPath>) {
+pub fn forget_project_path(app: AppHandle, state: State<'_, CurrentProjectPath>) {
     *state.0.lock().unwrap() = None;
+    #[cfg(mobile)]
+    {
+        *app.state::<CurrentDocument>().0.lock().unwrap() = None;
+    }
+    let _ = &app;
 }

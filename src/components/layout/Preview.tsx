@@ -55,6 +55,8 @@ import { useUserLutStore } from "@/store/userLuts";
 import { transformStyle } from "@/timeline/transform";
 import type { Crop, TimelineClip } from "@/project/model";
 
+const IS_ANDROID = navigator.userAgent.includes("Android");
+
 type MediaEl = HTMLVideoElement | HTMLAudioElement;
 /** A share as a percentage without float noise (0.2 -> 20, not 19.999999999999996). */
 const percent = (shareOfStage: number) => Number((shareOfStage * 100).toFixed(2));
@@ -544,7 +546,11 @@ function LayerView({
   const common = {
     src,
     preload: "auto" as const,
-    onLoadedData: () => setMediaError(asset.id, null),
+    onLoadedData: (e: React.SyntheticEvent<MediaEl>) => {
+      setMediaError(asset.id, null);
+      // Android's WebView leaves a paused video black until it is told to seek
+      if (IS_ANDROID && e.currentTarget.currentTime === 0) e.currentTarget.currentTime = 0.001;
+    },
     onError: (e: React.SyntheticEvent<MediaEl>) =>
       setMediaError(asset.id, mediaErrorMessage(e.currentTarget.error?.code)),
   };

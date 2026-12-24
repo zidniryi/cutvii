@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::commands::files::{DesktopFilter, SaveTarget, save_target};
 use crate::errors::{AppError, AppResult};
 use crate::export::{ExportOptions, ExportReport, prepare_plan};
 use crate::media::ffmpeg::FfmpegBackend;
@@ -96,24 +97,25 @@ async fn run(
     plan.bake_user_luts(&crate::commands::clip_tools::cubes_dir(app)?)?;
     plan.resolve_beat_fx(&crate::commands::beats::beats_dir(app)?, reduce_flashing)?;
 
-    let output: Option<PathBuf> = {
+    let output: Option<SaveTarget> = {
         let app = app.clone();
         tauri::async_runtime::spawn_blocking(move || {
+            let file_name = format!("{}.{}", safe_file_stem(&name), format.extension());
             app.dialog()
                 .file()
-                .add_filter(format.label(), &[format.extension()])
-                .set_file_name(format!("{name}.{}", format.extension()))
+                .desktop_filter(format.label(), &[format.extension()])
+                .set_file_name(file_name.clone())
                 .blocking_save_file()
-                .and_then(|p| p.into_path().ok())
+                .and_then(|p| save_target(&app, p, &file_name))
         })
         .await
         .map_err(|e| AppError::InvalidInput(format!("file picker failed: {e}")))?
     };
-    let Some(mut output) = output else {
+    let Some(mut target) = output else {
         return Ok(None);
     };
-    if output.extension().is_none() {
-        output.set_extension(format.extension());
+    if target.path.extension().is_none() {
+        target.path.set_extension(format.extension());
     }
 
     let app = app.clone();
@@ -121,9 +123,10 @@ async fn run(
         let mut emit = |fraction: f64| {
             app.emit(PROGRESS_EVENT, Progress { fraction }).ok();
         };
-        backend
-            .render(&RenderRequest { plan, output }, &mut emit, &cancel)
-            .map(Some)
+        let output = target.path.clone();
+        let mut report = backend.render(&RenderRequest { plan, output }, &mut emit, &cancel)?;
+        report.path = target.commit(&app)?;
+        Ok(Some(report))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("export task failed: {e}")))?
@@ -216,7 +219,15 @@ pub async fn choose_clips_folder(
     app: AppHandle,
     chosen: State<'_, BatchFolder>,
 ) -> AppResult<Option<String>> {
+    if cfg!(mobile) {
+        return Err(AppError::InvalidInput(
+            "exporting several clips into a folder is not available on Android yet".into(),
+        ));
+    }
     let picker = app.clone();
+    #[cfg(mobile)]
+    let folder: Option<PathBuf> = None;
+    #[cfg(desktop)]
     let folder = tauri::async_runtime::spawn_blocking(move || {
         picker
             .dialog()

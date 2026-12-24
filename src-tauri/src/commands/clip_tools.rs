@@ -11,6 +11,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::commands::export::reveal_command;
 use crate::commands::export::safe_file_stem;
+use crate::commands::files::{DesktopFilter, local_file, save_target};
 use crate::errors::{AppError, AppResult};
 use crate::media::MediaBackend;
 use crate::media::clean::write_sample;
@@ -335,21 +336,22 @@ pub async fn export_color_preset(
 ) -> AppResult<Option<String>> {
     let text = preset_file_text(&name, &adjust)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(mut out) = app
+        let file_name = format!("{}.{PRESET_EXTENSION}", safe_file_stem(&name));
+        let Some(mut target) = app
             .dialog()
             .file()
-            .add_filter("CutVii colour preset", &[PRESET_EXTENSION])
-            .set_file_name(format!("{}.{PRESET_EXTENSION}", safe_file_stem(&name)))
+            .desktop_filter("CutVii colour preset", &[PRESET_EXTENSION])
+            .set_file_name(file_name.clone())
             .blocking_save_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| save_target(&app, p, &file_name))
         else {
             return Ok(None);
         };
-        if out.extension().is_none() {
-            out.set_extension(PRESET_EXTENSION);
+        if target.path.extension().is_none() {
+            target.path.set_extension(PRESET_EXTENSION);
         }
-        write_preset(&out, &text)?;
-        Ok(Some(out.to_string_lossy().into_owned()))
+        write_preset(&target.path, &text)?;
+        Ok(Some(target.commit(&app)?))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("preset task failed: {e}")))?
@@ -368,24 +370,22 @@ pub async fn export_text_style(
     let text = serde_json::to_string_pretty(&file)
         .map_err(|e| AppError::InvalidInput(format!("style file: {e}")))?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(mut out) = app
+        let file_name = format!("{}.{STYLE_FILE_EXTENSION}", safe_file_stem(&file.name));
+        let Some(mut target) = app
             .dialog()
             .file()
-            .add_filter("CutVii text style", &[STYLE_FILE_EXTENSION])
-            .set_file_name(format!(
-                "{}.{STYLE_FILE_EXTENSION}",
-                safe_file_stem(&file.name)
-            ))
+            .desktop_filter("CutVii text style", &[STYLE_FILE_EXTENSION])
+            .set_file_name(file_name.clone())
             .blocking_save_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| save_target(&app, p, &file_name))
         else {
             return Ok(None);
         };
-        if out.extension().is_none() {
-            out.set_extension(STYLE_FILE_EXTENSION);
+        if target.path.extension().is_none() {
+            target.path.set_extension(STYLE_FILE_EXTENSION);
         }
-        write_preset(&out, &text)?;
-        Ok(Some(out.to_string_lossy().into_owned()))
+        write_preset(&target.path, &text)?;
+        Ok(Some(target.commit(&app)?))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("style task failed: {e}")))?
@@ -407,7 +407,7 @@ pub async fn import_text_styles(app: AppHandle) -> AppResult<StyleImport> {
         let picked = app
             .dialog()
             .file()
-            .add_filter("CutVii text style", &[STYLE_FILE_EXTENSION])
+            .desktop_filter("CutVii text style", &[STYLE_FILE_EXTENSION])
             .blocking_pick_files()
             .unwrap_or_default();
         let mut found = StyleImport {
@@ -415,7 +415,7 @@ pub async fn import_text_styles(app: AppHandle) -> AppResult<StyleImport> {
             problems: Vec::new(),
         };
         for file in picked.into_iter().take(MAX_PRESET_FILES) {
-            let Ok(path) = file.into_path() else {
+            let Some(path) = local_file(&app, file) else {
                 continue;
             };
             let shown = path
@@ -440,21 +440,22 @@ pub async fn export_style_pack(app: AppHandle, pack: PackFile) -> AppResult<Opti
     let text = pack_text(&pack)?;
     let suggested = safe_file_stem(&pack.name);
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(mut out) = app
+        let file_name = format!("{suggested}.{PACK_EXTENSION}");
+        let Some(mut target) = app
             .dialog()
             .file()
-            .add_filter("CutVii style pack", &[PACK_EXTENSION])
-            .set_file_name(format!("{suggested}.{PACK_EXTENSION}"))
+            .desktop_filter("CutVii style pack", &[PACK_EXTENSION])
+            .set_file_name(file_name.clone())
             .blocking_save_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| save_target(&app, p, &file_name))
         else {
             return Ok(None);
         };
-        if out.extension().is_none() {
-            out.set_extension(PACK_EXTENSION);
+        if target.path.extension().is_none() {
+            target.path.set_extension(PACK_EXTENSION);
         }
-        write_preset(&out, &text)?;
-        Ok(Some(out.to_string_lossy().into_owned()))
+        write_preset(&target.path, &text)?;
+        Ok(Some(target.commit(&app)?))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("pack task failed: {e}")))?
@@ -468,9 +469,9 @@ pub async fn open_style_pack(app: AppHandle) -> AppResult<Option<CheckedPack>> {
         let Some(path) = app
             .dialog()
             .file()
-            .add_filter("CutVii style pack", &[PACK_EXTENSION])
+            .desktop_filter("CutVii style pack", &[PACK_EXTENSION])
             .blocking_pick_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| local_file(&app, p))
         else {
             return Ok(None);
         };
@@ -657,9 +658,9 @@ async fn pick_text_file(
         let Some(path) = app
             .dialog()
             .file()
-            .add_filter(kind, extensions)
+            .desktop_filter(kind, extensions)
             .blocking_pick_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| local_file(&app, p))
         else {
             return Ok(None);
         };
@@ -730,21 +731,22 @@ pub fn split_captions(
 pub async fn export_srt(app: AppHandle, name: String, text: String) -> AppResult<Option<String>> {
     checked_srt(&text)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(mut out) = app
+        let file_name = format!("{}.srt", safe_file_stem(&name));
+        let Some(mut target) = app
             .dialog()
             .file()
-            .add_filter("Subtitles", &["srt"])
-            .set_file_name(format!("{}.srt", safe_file_stem(&name)))
+            .desktop_filter("Subtitles", &["srt"])
+            .set_file_name(file_name.clone())
             .blocking_save_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| save_target(&app, p, &file_name))
         else {
             return Ok(None);
         };
-        if out.extension().is_none() {
-            out.set_extension("srt");
+        if target.path.extension().is_none() {
+            target.path.set_extension("srt");
         }
-        write_preset(&out, &text)?;
-        Ok(Some(out.to_string_lossy().into_owned()))
+        write_preset(&target.path, &text)?;
+        Ok(Some(target.commit(&app)?))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("subtitle task failed: {e}")))?
@@ -776,7 +778,7 @@ pub async fn import_color_presets(app: AppHandle) -> AppResult<PresetImport> {
         let picked = app
             .dialog()
             .file()
-            .add_filter("CutVii colour preset", &[PRESET_EXTENSION])
+            .desktop_filter("CutVii colour preset", &[PRESET_EXTENSION])
             .blocking_pick_files()
             .unwrap_or_default();
         let mut found = PresetImport {
@@ -784,7 +786,7 @@ pub async fn import_color_presets(app: AppHandle) -> AppResult<PresetImport> {
             problems: Vec::new(),
         };
         for file in picked.into_iter().take(MAX_PRESET_FILES) {
-            let Ok(path) = file.into_path() else {
+            let Some(path) = local_file(&app, file) else {
                 continue;
             };
             let shown = path
@@ -832,7 +834,7 @@ pub async fn import_color_luts(app: AppHandle) -> AppResult<CubeImport> {
         let picked = app
             .dialog()
             .file()
-            .add_filter("3D LUT", &[CUBE_EXTENSION])
+            .desktop_filter("3D LUT", &[CUBE_EXTENSION])
             .blocking_pick_files()
             .unwrap_or_default();
         let mut found = CubeImport {
@@ -840,7 +842,7 @@ pub async fn import_color_luts(app: AppHandle) -> AppResult<CubeImport> {
             problems: Vec::new(),
         };
         for file in picked.into_iter().take(MAX_CUBE_FILES) {
-            let Ok(path) = file.into_path() else {
+            let Some(path) = local_file(&app, file) else {
                 continue;
             };
             let shown = path
@@ -956,14 +958,13 @@ pub async fn import_text_font(app: AppHandle) -> AppResult<Vec<String>> {
         let picked = app
             .dialog()
             .file()
-            .add_filter("Fonts", FONT_EXTENSIONS)
+            .desktop_filter("Fonts", FONT_EXTENSIONS)
             .blocking_pick_files()
             .unwrap_or_default();
         let mut families = Vec::new();
         for file in picked {
-            let path = file
-                .into_path()
-                .map_err(|e| AppError::InvalidInput(format!("that file cannot be read: {e}")))?;
+            let path = local_file(&app, file)
+                .ok_or_else(|| AppError::InvalidInput("that file cannot be read".into()))?;
             for family in import_font(&path, &dir)? {
                 if !families.contains(&family) {
                     families.push(family);

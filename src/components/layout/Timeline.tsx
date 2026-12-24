@@ -178,7 +178,8 @@ export function Timeline() {
       title="Timeline"
       className="min-h-0 border-t lg:col-span-3 lg:row-start-2"
       actions={
-        <div className="flex items-center">
+        // on a phone the tools do not fit in one row: they scroll sideways
+        <div className="flex items-center max-sm:max-w-[calc(100vw-7rem)] max-sm:overflow-x-auto max-sm:[&>*]:shrink-0">
           <button
             type="button"
             aria-label="AI tools"

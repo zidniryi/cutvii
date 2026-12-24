@@ -35,6 +35,9 @@ ort = "=2.0.0-rc.13"
 unicode-normalization = "0.1"
 
 
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-fs = "2"
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 # Speech recognition uses the GPU through Metal on macOS; elsewhere it runs on the CPU.
 [target.'cfg(target_os = "macos")'.dependencies]

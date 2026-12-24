@@ -6,6 +6,8 @@ pub enum Encoder {
     Libx264,
     OpenH264,
     VideoToolbox,
+    /// Android's hardware encoder. It writes an empty MP4 when asked for MP4 directly (see `render::run`).
+    MediaCodec,
 }
 
 pub const MP3_ENCODER: &str = "libmp3lame";
@@ -31,6 +33,8 @@ pub fn choose_encoder(listing: &str) -> Option<Encoder> {
         Some(Encoder::OpenH264)
     } else if has("h264_videotoolbox") {
         Some(Encoder::VideoToolbox)
+    } else if has("h264_mediacodec") {
+        Some(Encoder::MediaCodec)
     } else {
         None
     }
@@ -42,6 +46,7 @@ impl Encoder {
             Encoder::Libx264 => "libx264",
             Encoder::OpenH264 => "libopenh264",
             Encoder::VideoToolbox => "h264_videotoolbox",
+            Encoder::MediaCodec => "h264_mediacodec",
         }
     }
 
@@ -66,7 +71,7 @@ impl Encoder {
                     s("yuv420p"),
                 ]
             }
-            Encoder::OpenH264 | Encoder::VideoToolbox => {
+            Encoder::OpenH264 | Encoder::VideoToolbox | Encoder::MediaCodec => {
                 // no CRF: derive a bitrate from bits-per-pixel
                 let bpp = match quality {
                     Quality::Draft => 0.05,
@@ -82,7 +87,12 @@ impl Encoder {
                     s("-b:v"),
                     format!("{kbps}k"),
                     s("-pix_fmt"),
-                    s("yuv420p"),
+                    // Android's encoders take NV12; not every phone accepts planar YUV
+                    s(if self == Encoder::MediaCodec {
+                        "nv12"
+                    } else {
+                        "yuv420p"
+                    }),
                 ]
             }
         }

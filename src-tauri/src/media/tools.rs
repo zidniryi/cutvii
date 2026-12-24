@@ -22,6 +22,9 @@ pub fn set_bundled_dir(dir: PathBuf) {
 fn exe_name(name: &str) -> String {
     if cfg!(windows) {
         format!("{name}.exe")
+    } else if cfg!(target_os = "android") {
+        // an APK only installs (and lets the app run) files named like libraries
+        format!("lib{name}.so")
     } else {
         name.to_string()
     }
@@ -52,6 +55,17 @@ pub fn locate_tool(name: &str, env_var: &str) -> AppResult<PathBuf> {
     })?;
     make_executable(&found);
     Ok(found)
+}
+
+/// Android: the folder the installer unpacked this app's native code into, read from our own memory map.
+/// The bundled FFmpeg sits there; it is the only place an app may run a program from.
+#[cfg(target_os = "android")]
+pub fn native_library_dir() -> Option<PathBuf> {
+    let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+    let line = maps.lines().find(|l| l.ends_with("/libcutvii_lib.so"))?;
+    Path::new(&line[line.find('/')?..])
+        .parent()
+        .map(Path::to_path_buf)
 }
 
 /// Where to look: the bundled folder first, then PATH, then the usual macOS folders.

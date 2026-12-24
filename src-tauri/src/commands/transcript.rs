@@ -11,6 +11,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use super::clip_tools::allowed_source;
+use crate::commands::files::{DesktopFilter, local_file};
 use crate::errors::{AppError, AppResult};
 use crate::media::transcript_import::{Imported, read_file};
 
@@ -109,9 +110,9 @@ pub async fn choose_transcript_file(
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .add_filter("Transcript", EXTENSIONS)
+            .desktop_filter("Transcript", EXTENSIONS)
             .blocking_pick_file()
-            .and_then(|p| p.into_path().ok())
+            .and_then(|p| local_file(&app, p))
     })
     .await
     .map_err(|e| AppError::InvalidInput(format!("file task failed: {e}")))?;

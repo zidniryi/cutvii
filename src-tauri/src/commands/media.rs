@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::commands::files::local_file;
 use crate::errors::{AppError, AppResult};
 use crate::media::ffmpeg::FfmpegBackend;
 use crate::media::import::{ImportedMedia, import_one};
@@ -42,7 +43,7 @@ pub async fn import_media(app: AppHandle) -> AppResult<ImportReport> {
                 .blocking_pick_files()
                 .unwrap_or_default()
                 .into_iter()
-                .filter_map(|p| p.into_path().ok())
+                .filter_map(|p| local_file(&app, p))
                 .collect()
         })
         .await
@@ -96,7 +97,7 @@ pub async fn relink_media(app: AppHandle) -> AppResult<Option<ImportedMedia>> {
                 .file()
                 .add_filter("Media", &exts)
                 .blocking_pick_file()
-                .and_then(|p| p.into_path().ok())
+                .and_then(|p| local_file(&app, p))
         })
         .await
         .map_err(|e| AppError::InvalidInput(format!("file picker failed: {e}")))?
@@ -134,7 +135,7 @@ pub async fn pick_image(app: AppHandle) -> AppResult<Option<ImportedMedia>> {
                 .file()
                 .add_filter("Images", &exts)
                 .blocking_pick_file()
-                .and_then(|p| p.into_path().ok())
+                .and_then(|p| local_file(&app, p))
         })
         .await
         .map_err(|e| AppError::InvalidInput(format!("file picker failed: {e}")))?
