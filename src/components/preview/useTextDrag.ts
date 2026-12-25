@@ -7,6 +7,8 @@ import { useTextStyleStore } from "@/store/textStyles";
 import { editText, textHitBox } from "@/timeline/text";
 import { snapPosition } from "@/timeline/textPosition";
 
+/** Extra room around a text for a finger. */
+const TOUCH_REACH_PX = 24;
 /** Pointer travel (share of the preview) below which a press is a click, not a move. */
 const MOVE_THRESHOLD = 0.004;
 /** How long a moved text waits for its redrawn picture before the on-screen shift is dropped regardless. */
@@ -40,11 +42,14 @@ export function useTextDrag(layers: Layer[], canvas: { width: number; height: nu
 
   /** The top text under a point given in shares of the stage. */
   const textAt = useCallback(
-    (fx: number, fy: number) =>
+    // `padX` / `padY` widen the target for a finger, which covers far more than a mouse pointer
+    (fx: number, fy: number, padX = 0, padY = 0) =>
       [...layers].reverse().find((l) => {
         if (!l.visible || !l.asset.text) return false;
         const box = textHitBox(l.asset.text, canvas.width, canvas.height);
-        return fx >= box.left && fx <= box.right && fy >= box.top && fy <= box.bottom;
+        return (
+          fx >= box.left - padX && fx <= box.right + padX && fy >= box.top - padY && fy <= box.bottom + padY
+        );
       }),
     [layers, canvas.width, canvas.height],
   );
@@ -59,7 +64,8 @@ export function useTextDrag(layers: Layer[], canvas: { width: number; height: nu
   function onPointerDown(e: React.PointerEvent<HTMLElement>) {
     if (e.button !== 0 || drag) return;
     const at = share(e);
-    const layer = at && textAt(at.fx, at.fy);
+    const reach = e.pointerType === "touch" ? TOUCH_REACH_PX : 0;
+    const layer = at && textAt(at.fx, at.fy, reach / at.rect.width, reach / at.rect.height);
     const spec = layer?.asset.text;
     if (!layer || !spec) return;
     e.preventDefault();

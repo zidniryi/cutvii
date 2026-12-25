@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-back",
+  "description": "Lets the app decide what Android's Back button does.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["core:app:allow-register-listener", "core:app:allow-remove-listener", "core:app:allow-exit"]
+}

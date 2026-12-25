@@ -17,6 +17,7 @@ import {
 import { IconButton } from "@/components/IconButton";
 import { SeekBar } from "@/components/preview/SeekBar";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { PHONE_QUERY } from "@/lib/platform";
 import { formatTimecode } from "@/lib/timecode";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui";
@@ -32,7 +33,7 @@ function Timecode() {
   return (
     <span className="mx-1 shrink-0 font-mono text-xs tabular-nums" aria-label="Timecode">
       {formatTimecode(playhead, fps)}
-      <span className="text-text-muted"> / {formatTimecode(duration, fps)}</span>
+      <span className="text-text-muted max-[420px]:hidden"> / {formatTimecode(duration, fps)}</span>
     </span>
   );
 }
@@ -208,7 +209,10 @@ function MoreMenu() {
 export function TransportBar() {
   const playing = usePlaybackStore((s) => s.playing);
   const hasContent = useProjectStore((s) => projectDuration(s.project) > 0);
-  const wide = useMediaQuery("(min-width: 900px)");
+  const roomy = useMediaQuery("(min-width: 900px)");
+  // a phone held sideways is wide, but the preview only has part of that width
+  const phone = useMediaQuery(PHONE_QUERY, false);
+  const wide = roomy && !phone;
 
   return (
     <div role="group" aria-label="Playback" className="shrink-0 border-t bg-surface-1 px-3">
@@ -217,7 +221,7 @@ export function TransportBar() {
         <IconButton
           label="Go to start"
           // no room on a phone; the seek bar reaches both ends
-          className="max-sm:hidden"
+          className="phone:hidden"
           shortcut="Home"
           icon={<SkipBack />}
           disabled={!hasContent}
@@ -246,7 +250,7 @@ export function TransportBar() {
         <IconButton
           label="Go to end"
           // no room on a phone; the seek bar reaches both ends
-          className="max-sm:hidden"
+          className="phone:hidden"
           shortcut="End"
           icon={<SkipForward />}
           disabled={!hasContent}

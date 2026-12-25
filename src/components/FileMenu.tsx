@@ -104,7 +104,7 @@ export function FileMenu() {
         <div
           role="menu"
           aria-label="File"
-          className="absolute top-full left-0 z-50 mt-1 min-w-52 rounded-md border bg-popover p-1 shadow-lg"
+          className="absolute top-full left-0 z-50 mt-1 max-h-[calc(100dvh-4rem)] overflow-y-auto min-w-52 rounded-md border bg-popover p-1 shadow-lg"
         >
           {ITEMS.map(({ id, label, Icon, keys, run }) => (
             <button

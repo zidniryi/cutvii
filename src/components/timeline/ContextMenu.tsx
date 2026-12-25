@@ -59,7 +59,7 @@ export function ContextMenu({
       role="menu"
       data-context-menu
       aria-label="Clip actions"
-      className="fixed z-50 min-w-44 rounded-md border bg-popover p-1 shadow-lg"
+      className="fixed z-50 max-h-[calc(100dvh-1rem)] overflow-y-auto min-w-44 rounded-md border bg-popover p-1 shadow-lg"
       style={{ left: menu.x, top: menu.y }}
     >
       <button role="menuitem" className={item} onClick={onSplit}>

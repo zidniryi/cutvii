@@ -133,6 +133,8 @@ export function Timeline() {
     (e: React.PointerEvent, clip: { id: string }) => {
       const additive = e.shiftKey || e.metaKey || e.ctrlKey;
       const sel = useSelectionStore.getState();
+      // a finger on a clip that is not selected is scrolling the timeline; a tap selects it (see ClipView)
+      if (e.pointerType === "touch" && !sel.selectedClipIds.includes(clip.id)) return;
       if (additive) sel.select(clip.id, true);
       else if (!sel.selectedClipIds.includes(clip.id)) sel.select(clip.id);
       if (!additive) begin(e, clip.id, "move");
@@ -176,16 +178,17 @@ export function Timeline() {
   return (
     <Panel
       title="Timeline"
-      className="min-h-0 border-t lg:col-span-3 lg:row-start-2"
+      // a phone gives the whole header row to the tools
+      className="min-h-0 border-t phone:[&>header]:h-12 phone:[&>header]:px-1 phone:[&>header>h2]:sr-only lg:col-span-3 lg:row-start-2"
       actions={
         // on a phone the tools do not fit in one row: they scroll sideways
-        <div className="flex items-center max-sm:max-w-[calc(100vw-7rem)] max-sm:overflow-x-auto max-sm:[&>*]:shrink-0">
+        <div className="flex items-center phone:w-full phone:min-w-0 phone:overflow-x-auto phone:[&>*]:shrink-0">
           <button
             type="button"
             aria-label="AI tools"
             title="AI tools for the selected clip (auto subtitles)"
             onClick={() => openAiTools()}
-            className="mr-1 flex h-8 items-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
+            className="mr-1 flex phone:order-last h-8 items-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
           >
             <Sparkles />
             AI
@@ -195,7 +198,7 @@ export function Timeline() {
             aria-label="Auto subtitles"
             title="Auto subtitles: turn the speech of a clip into subtitles"
             onClick={() => openAiTools()}
-            className="mr-1 flex h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
+            className="mr-1 flex phone:order-last h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
           >
             <Captions />
             Subtitles
@@ -205,7 +208,7 @@ export function Timeline() {
             aria-label="Auto clips"
             title="Auto clips: find short clips in a long video"
             onClick={() => openAutoClips()}
-            className="relative mr-1 flex h-8 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-black hover:bg-accent-hover focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5"
+            className="relative mr-1 flex phone:order-last h-8 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-black hover:bg-accent-hover focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5"
           >
             <Film />
             Auto clips
@@ -221,7 +224,7 @@ export function Timeline() {
             aria-label="Karaoke Maker"
             title="Karaoke Maker: put a song's lyrics on screen, line by line"
             onClick={() => openKaraoke()}
-            className="mr-1 flex h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
+            className="mr-1 flex phone:order-last h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
           >
             <MicVocal />
             Karaoke
@@ -231,7 +234,7 @@ export function Timeline() {
             aria-label="Voice-over"
             title="Voice-over: turn typed words into speech at the playhead"
             onClick={() => useVoiceoverStore.getState().show()}
-            className="mr-1 flex h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
+            className="mr-1 flex phone:order-last h-8 items-center gap-1.5 rounded-md border border-accent/60 bg-accent-soft px-2.5 text-xs font-medium text-text hover:border-accent focus-visible:outline-accent pointer-coarse:h-11 [&_svg]:size-3.5 [&_svg]:text-accent"
           >
             <AudioLines />
             Voice-over

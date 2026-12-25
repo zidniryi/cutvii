@@ -22,6 +22,9 @@ interface UiState {
   /** Phones only: the side panel is a sheet over the timeline. Choosing a panel opens it. */
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
+  /** Phones only: the short text editor under the preview. */
+  textEditing: boolean;
+  setTextEditing: (open: boolean) => void;
   /** The preview (with its transport bar) fills the whole window. */
   previewFull: boolean;
   setPreviewFull: (full: boolean) => void;
@@ -100,6 +103,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   sidePanel: "library",
   sheetOpen: false,
   setSheetOpen: (sheetOpen) => set({ sheetOpen }),
+  textEditing: false,
+  setTextEditing: (textEditing) => set(textEditing ? { textEditing, sheetOpen: false } : { textEditing }),
   setSidePanel: (sidePanel) =>
     set(
       sidePanel === "inspector"

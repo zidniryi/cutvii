@@ -283,7 +283,9 @@ export const ClipView = memo(function ClipView({
   const fadeInHandle = fadable && !(coming && clip.transitionIn);
   const fadeOutHandle = fadable && !(going && clip.transitionOut);
   const handle =
-    "absolute top-0 bottom-0 z-10 w-2 cursor-ew-resize touch-none pointer-coarse:w-4 hover:bg-white/25";
+    "absolute top-0 bottom-0 z-10 w-2 cursor-ew-resize touch-none hover:bg-white/25 " +
+    // on touch only the selected clip is trimmed, with handles wide enough to see and catch
+    (selected ? "pointer-coarse:w-6 pointer-coarse:bg-white/30" : "pointer-coarse:pointer-events-none");
   return (
     <div
       role="button"
@@ -307,6 +309,7 @@ export const ClipView = memo(function ClipView({
         setNearEnd((current) => (current === next ? current : next));
       }}
       onPointerLeave={() => setNearEnd(null)}
+      onClick={() => !selected && onActivate(clip, false)}
       onContextMenu={(e) => onContextMenu(e, clip)}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
@@ -317,6 +320,7 @@ export const ClipView = memo(function ClipView({
       className={cn(
         "group absolute top-1 bottom-1 flex cursor-grab touch-none items-center gap-1 overflow-hidden rounded-md px-2 text-xs text-text shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] select-none",
         COLOR[type],
+        !selected && "pointer-coarse:touch-auto",
         selected
           ? "ring-2 ring-accent"
           : missing

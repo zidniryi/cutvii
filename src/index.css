@@ -2,6 +2,15 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* a phone held either way; keep in step with PHONE_QUERY in lib/platform.ts */
+@custom-variant phone {
+  @media (max-width: 639px) {
+    @slot;
+  }
+  @media (max-height: 500px) and (max-width: 1023px) {
+    @slot;
+  }
+}
 
 /* CutVii design tokens — black & orange. Single source of truth; Tailwind and shadcn read from here. */
 :root {

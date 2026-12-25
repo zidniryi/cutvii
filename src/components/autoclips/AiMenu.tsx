@@ -54,7 +54,7 @@ export function AiMenu() {
         <div
           role="menu"
           aria-label="AI"
-          className="absolute top-full left-0 z-50 mt-1 min-w-56 rounded-md border bg-popover p-1 shadow-lg"
+          className="absolute top-full left-0 z-50 mt-1 max-h-[calc(100dvh-4rem)] overflow-y-auto min-w-56 rounded-md border bg-popover p-1 shadow-lg"
         >
           <button role="menuitem" className={item} onClick={run(() => openAiTools())}>
             <Captions className="size-4" /> Subtitles from speech…
