@@ -28,7 +28,7 @@ export function Logo() {
   return (
     <div className="flex items-center gap-2 select-none">
       <LogoMark />
-      <span className="text-sm font-semibold tracking-tight">
+      <span className="text-sm font-semibold tracking-tight max-sm:hidden">
         Cut<span className="text-accent">Vii</span>
       </span>
     </div>

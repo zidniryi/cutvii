@@ -53,9 +53,8 @@ import { fadeGain, isSoundOnly, soundGain } from "@/timeline/audio";
 import { colorOf, gradeKey, isGraded, lutOf } from "@/timeline/color";
 import { useUserLutStore } from "@/store/userLuts";
 import { transformStyle } from "@/timeline/transform";
+import { IS_ANDROID } from "@/lib/platform";
 import type { Crop, TimelineClip } from "@/project/model";
-
-const IS_ANDROID = navigator.userAgent.includes("Android");
 
 type MediaEl = HTMLVideoElement | HTMLAudioElement;
 /** A share as a percentage without float noise (0.2 -> 20, not 19.999999999999996). */

@@ -79,6 +79,8 @@ function AssetRow({
       }}
       className={cn(
         "flex cursor-grab touch-none items-center gap-2 rounded-md bg-surface-2 p-1.5 select-none",
+        // on a phone a swipe over a card scrolls the list; dragging to the timeline is not possible there
+        "max-sm:touch-pan-y",
         selected && "bg-accent-soft ring-2 ring-accent",
       )}
     >
@@ -108,7 +110,10 @@ function AssetRow({
       <IconButton
         label={`Add ${name} to timeline`}
         icon={<ListPlus />}
-        onClick={() => report(addAssetToTimeline(asset.id))}
+        onClick={() => {
+          report(addAssetToTimeline(asset.id));
+          useUiStore.getState().setSheetOpen(false); // phones: show the clip that was just added
+        }}
       />
       <IconButton label={`Remove ${name} from project`} icon={<Trash2 />} onClick={onRemove} />
     </li>
