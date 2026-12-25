@@ -34,7 +34,10 @@ export function TopBar() {
       <Logo />
       <span className="mx-2 hidden truncate text-sm text-text-muted sm:inline">{name}</span>
       <FileMenu />
-      <AiMenu />
+      {/* no room on a phone; the timeline toolbar has the same tools */}
+      <span className="max-sm:hidden">
+        <AiMenu />
+      </span>
       {/* on narrow screens this lives in the File menu */}
       <span className="relative hidden sm:inline-flex">
         {/* no tooltip (the user asked): the name is still there for screen readers */}

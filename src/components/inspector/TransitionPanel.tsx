@@ -59,7 +59,7 @@ function Tile({
       onClick={onChoose}
       onPointerDown={onDrag}
       className={cn(
-        "group flex touch-none flex-col gap-1 rounded-md border p-1 text-left select-none pointer-coarse:min-h-11",
+        "group flex touch-none max-sm:touch-pan-y flex-col gap-1 rounded-md border p-1 text-left select-none pointer-coarse:min-h-11",
         selected ? "border-accent bg-accent-soft" : "border-border bg-surface-2 hover:border-text-muted",
       )}
     >

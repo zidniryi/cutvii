@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ChevronDown, Film, SlidersHorizontal, Type } from "lucide-react";
 import { AboutDialog } from "@/components/AboutDialog";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { SupportDialog } from "@/components/SupportDialog";
@@ -26,6 +27,7 @@ import { TextStylesPanel } from "@/components/text/TextStylesPanel";
 import { TopBar } from "@/components/layout/TopBar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUiStore, type SidePanel } from "@/store/ui";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { installCloseGuard } from "@/lib/closeGuard";
 import { onMenuAction } from "@/lib/menuEvents";
@@ -64,7 +66,81 @@ function SidePanelTabs() {
   );
 }
 
+const PHONE_ICONS = { library: Film, text: Type, inspector: SlidersHorizontal };
+
+/**
+ * Phones: preview and timeline use the whole screen; a bar at the bottom opens one side panel as a sheet
+ * over the timeline, so its list has room to scroll. Pressing the open tab again closes it.
+ */
+function PhoneWorkspace() {
+  const sidePanel = useUiStore((s) => s.sidePanel);
+  const open = useUiStore((s) => s.sheetOpen);
+  const { setSidePanel, setSheetOpen } = useUiStore.getState();
+  return (
+    <>
+      <main className="relative flex min-h-0 flex-1 flex-col">
+        <div className="grid min-h-0 flex-[5] grid-rows-[minmax(0,1fr)]">
+          <Preview />
+        </div>
+        <div className="grid min-h-0 flex-[6] grid-rows-[minmax(0,1fr)] border-t">
+          <Timeline />
+        </div>
+        {/* kept mounted while closed, so a search or an open section is not lost */}
+        <div
+          data-testid="phone-sheet"
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-30 h-[72%] flex-col overflow-hidden rounded-t-xl border-t bg-surface-1 shadow-2xl",
+            // the keyboard leaves little room: the sheet takes all of it
+            "[@media(max-height:560px)]:h-full",
+            open ? "flex" : "hidden",
+          )}
+        >
+          <button
+            type="button"
+            aria-label="Close panel"
+            onClick={() => setSheetOpen(false)}
+            className="flex h-11 shrink-0 items-center justify-center text-text-muted"
+          >
+            <ChevronDown className="size-5" />
+          </button>
+          {/* the bottom bar already names the Inspector: its title row would only take room */}
+          <div className="flex min-h-0 flex-1 flex-col [&>section]:flex-1 [&>section[aria-label=Inspector]>header]:hidden">
+            <MediaLibrary />
+            <TextStylesPanel />
+            <Inspector />
+          </div>
+        </div>
+      </main>
+      <nav
+        aria-label="Panels"
+        className="flex shrink-0 border-t bg-surface-1 [@media(max-height:560px)]:hidden"
+      >
+        {TABS.map((t) => {
+          const Icon = PHONE_ICONS[t.id];
+          const active = open && sidePanel === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => (active ? setSheetOpen(false) : setSidePanel(t.id))}
+              className={cn(
+                "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-xs",
+                active ? "text-accent" : "text-text-muted",
+              )}
+            >
+              <Icon className="size-5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
+
 export default function App() {
+  const phone = useMediaQuery("(max-width: 639px)", false);
   useEditorShortcuts();
   useFileDrop();
   useEffect(() => watchTextPictures(), []);
@@ -83,17 +159,21 @@ export default function App() {
       <div className="flex h-full flex-col bg-bg">
         <TopBar />
         <CanvasNotice />
-        <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)_20rem] lg:grid-rows-[minmax(0,1fr)_16rem]">
-          <Preview />
-          {/* narrow: tabs + the active panel; wide: wrapper disappears and panels become grid items */}
-          <div className="flex min-h-0 flex-col lg:contents">
-            <SidePanelTabs />
-            <MediaLibrary />
-            <TextStylesPanel />
-            <Inspector />
-          </div>
-          <Timeline />
-        </main>
+        {phone ? (
+          <PhoneWorkspace />
+        ) : (
+          <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)_20rem] lg:grid-rows-[minmax(0,1fr)_16rem]">
+            <Preview />
+            {/* narrow: tabs + the active panel; wide: wrapper disappears and panels become grid items */}
+            <div className="flex min-h-0 flex-col lg:contents">
+              <SidePanelTabs />
+              <MediaLibrary />
+              <TextStylesPanel />
+              <Inspector />
+            </div>
+            <Timeline />
+          </main>
+        )}
       </div>
       <DragChip />
       <ExportDialog />

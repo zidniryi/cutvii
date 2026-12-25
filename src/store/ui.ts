@@ -19,6 +19,9 @@ interface UiState {
   /** Which side panel is visible on narrow screens (wide screens show both). */
   sidePanel: SidePanel;
   setSidePanel: (panel: SidePanel) => void;
+  /** Phones only: the side panel is a sheet over the timeline. Choosing a panel opens it. */
+  sheetOpen: boolean;
+  setSheetOpen: (open: boolean) => void;
   /** The preview (with its transport bar) fills the whole window. */
   previewFull: boolean;
   setPreviewFull: (full: boolean) => void;
@@ -95,8 +98,14 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set, get) => ({
   sidePanel: "library",
+  sheetOpen: false,
+  setSheetOpen: (sheetOpen) => set({ sheetOpen }),
   setSidePanel: (sidePanel) =>
-    set(sidePanel === "inspector" ? { sidePanel } : { sidePanel, leftPanel: sidePanel }),
+    set(
+      sidePanel === "inspector"
+        ? { sidePanel, sheetOpen: true }
+        : { sidePanel, leftPanel: sidePanel, sheetOpen: true },
+    ),
   leftPanel: "library",
   previewFull: false,
   setPreviewFull: (previewFull) => set({ previewFull }),

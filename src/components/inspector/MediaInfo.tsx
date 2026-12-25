@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { MediaAsset } from "@/project/model";
 import { relinkFlow } from "@/project/fileActions";
 import { channelLabel, formatBitRate, formatBytes, useMediaDetailsStore } from "@/store/mediaDetails";
+import { IS_ANDROID } from "@/lib/platform";
 
 const buttonClass =
   "flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface-2 px-2 text-xs text-text-muted hover:text-text disabled:opacity-40 pointer-coarse:h-11 [&_svg]:size-4";
@@ -80,10 +81,12 @@ export function MediaInfo({ asset, missing }: { asset: MediaAsset; missing: bool
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={buttonClass} disabled={missing} onClick={reveal}>
-          <FolderOpen />
-          {fileManager()}
-        </button>
+        {!IS_ANDROID && (
+          <button type="button" className={buttonClass} disabled={missing} onClick={reveal}>
+            <FolderOpen />
+            {fileManager()}
+          </button>
+        )}
         <button
           type="button"
           className={buttonClass}

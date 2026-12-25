@@ -23,6 +23,7 @@ import {
 } from "@/export/options";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { revealLastExport } from "@/lib/exportApi";
+import { IS_ANDROID } from "@/lib/platform";
 import { formatDuration } from "@/lib/timecode";
 import { cn } from "@/lib/utils";
 import { useExportStore } from "@/store/export";
@@ -298,18 +299,21 @@ function ExportDialogBody() {
               </p>
             )}
             <div className="mt-5 flex justify-end gap-2">
-              <Button
-                variant="secondary"
-                className="pointer-coarse:h-11"
-                onClick={() => {
-                  setRevealError(null);
-                  revealLastExport().catch((e: unknown) =>
-                    setRevealError(e instanceof Error ? e.message : String(e)),
-                  );
-                }}
-              >
-                <FolderOpen /> Open folder
-              </Button>
+              {/* Android has no folder to open: the file is where the save screen put it */}
+              {!IS_ANDROID && (
+                <Button
+                  variant="secondary"
+                  className="pointer-coarse:h-11"
+                  onClick={() => {
+                    setRevealError(null);
+                    revealLastExport().catch((e: unknown) =>
+                      setRevealError(e instanceof Error ? e.message : String(e)),
+                    );
+                  }}
+                >
+                  <FolderOpen /> Open folder
+                </Button>
+              )}
               <Button className="pointer-coarse:h-11" onClick={close}>
                 Done
               </Button>
