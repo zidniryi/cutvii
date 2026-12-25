@@ -24,10 +24,13 @@ import { Preview } from "@/components/layout/Preview";
 import { Timeline } from "@/components/layout/Timeline";
 import { StyleEditorSheet } from "@/components/text/StyleEditor";
 import { TextStylesPanel } from "@/components/text/TextStylesPanel";
+import { PhoneTextEditor } from "@/components/text/PhoneTextEditor";
 import { TopBar } from "@/components/layout/TopBar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUiStore, type SidePanel } from "@/store/ui";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { PHONE_QUERY } from "@/lib/platform";
+import { watchAndroidBack } from "@/lib/androidBack";
 import { cn } from "@/lib/utils";
 import { installCloseGuard } from "@/lib/closeGuard";
 import { onMenuAction } from "@/lib/menuEvents";
@@ -77,21 +80,22 @@ function PhoneWorkspace() {
   const open = useUiStore((s) => s.sheetOpen);
   const { setSidePanel, setSheetOpen } = useUiStore.getState();
   return (
-    <>
-      <main className="relative flex min-h-0 flex-1 flex-col">
-        <div className="grid min-h-0 flex-[5] grid-rows-[minmax(0,1fr)]">
+    <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col landscape:flex-row">
+        <div className="grid min-h-0 min-w-0 flex-[5] grid-rows-[minmax(0,1fr)]">
           <Preview />
         </div>
-        <div className="grid min-h-0 flex-[6] grid-rows-[minmax(0,1fr)] border-t">
+        <div className="grid min-h-0 min-w-0 flex-[6] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] border-t landscape:border-t-0 landscape:border-l">
           <Timeline />
         </div>
+        <PhoneTextEditor />
         {/* kept mounted while closed, so a search or an open section is not lost */}
         <div
           data-testid="phone-sheet"
           className={cn(
             "absolute inset-x-0 bottom-0 z-30 h-[72%] flex-col overflow-hidden rounded-t-xl border-t bg-surface-1 shadow-2xl",
             // the keyboard leaves little room: the sheet takes all of it
-            "[@media(max-height:560px)]:h-full",
+            "[@media(max-height:560px)]:h-full landscape:left-auto landscape:h-full landscape:w-[55%] landscape:border-l",
             open ? "flex" : "hidden",
           )}
         >
@@ -113,7 +117,7 @@ function PhoneWorkspace() {
       </main>
       <nav
         aria-label="Panels"
-        className="flex shrink-0 border-t bg-surface-1 [@media(max-height:560px)]:hidden"
+        className="flex shrink-0 border-t bg-surface-1 landscape:w-16 landscape:flex-col landscape:border-t-0 landscape:border-l [@media(max-height:560px)_and_(orientation:portrait)]:hidden"
       >
         {TABS.map((t) => {
           const Icon = PHONE_ICONS[t.id];
@@ -125,7 +129,7 @@ function PhoneWorkspace() {
               aria-pressed={active}
               onClick={() => (active ? setSheetOpen(false) : setSidePanel(t.id))}
               className={cn(
-                "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-xs",
+                "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-xs landscape:h-auto",
                 active ? "text-accent" : "text-text-muted",
               )}
             >
@@ -135,12 +139,13 @@ function PhoneWorkspace() {
           );
         })}
       </nav>
-    </>
+    </div>
   );
 }
 
 export default function App() {
-  const phone = useMediaQuery("(max-width: 639px)", false);
+  const phone = useMediaQuery(PHONE_QUERY, false);
+  useEffect(() => watchAndroidBack(), []);
   useEditorShortcuts();
   useFileDrop();
   useEffect(() => watchTextPictures(), []);

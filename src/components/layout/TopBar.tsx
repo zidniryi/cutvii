@@ -35,7 +35,7 @@ export function TopBar() {
       <span className="mx-2 hidden truncate text-sm text-text-muted sm:inline">{name}</span>
       <FileMenu />
       {/* no room on a phone; the timeline toolbar has the same tools */}
-      <span className="max-sm:hidden">
+      <span className="phone:hidden">
         <AiMenu />
       </span>
       {/* on narrow screens this lives in the File menu */}
@@ -75,14 +75,14 @@ export function TopBar() {
       <Button
         variant="ghost"
         size="sm"
-        className="max-w-[16rem] truncate pointer-coarse:h-11 max-sm:min-w-11"
+        className="max-w-[16rem] truncate pointer-coarse:h-11 phone:min-w-11"
         aria-label={`Canvas: ${canvasPending ? "Original, set by the first video" : canvasLabel(canvas)}`}
         title="Change canvas"
         onClick={() => openCanvas(true)}
       >
         {/* a phone has no room for the size: the icon keeps Export on screen */}
         <Ratio className="sm:hidden" />
-        <span className="max-sm:hidden">{canvasPending ? "Canvas: Original" : canvasLabel(canvas)}</span>
+        <span className="phone:hidden">{canvasPending ? "Canvas: Original" : canvasLabel(canvas)}</span>
       </Button>
       <div className="ml-auto flex items-center gap-3">
         <span className="hidden text-xs text-text-muted sm:inline" title={filePath ?? undefined}>

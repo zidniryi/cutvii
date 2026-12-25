@@ -75,7 +75,7 @@ function Body({ assetIds }: { assetIds: string[] }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="auto-match-title"
-        className="flex max-h-full w-full max-w-md flex-col border bg-surface-1 shadow-xl max-sm:rounded-t-lg sm:max-h-[90vh] sm:rounded-lg"
+        className="flex max-h-full w-full max-w-md flex-col border bg-surface-1 shadow-xl phone:rounded-t-lg sm:max-h-[90vh] sm:rounded-lg"
       >
         <header className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
           <h2
